@@ -3,52 +3,7 @@
 //
 //   npm run data
 import { writeFile } from 'node:fs/promises'
-
-const API = 'https://ssd.jpl.nasa.gov/api/horizons.api'
-const SUN = '500@10'
-const EARTH = '500@399'
-
-const url = (target, center, time) => {
-  const q = {
-    format: 'json',
-    COMMAND: `'${target}'`,
-    OBJ_DATA: "'NO'",
-    EPHEM_TYPE: "'VECTORS'",
-    CENTER: `'${center}'`,
-    ...time,
-    VEC_TABLE: "'3'",
-    OUT_UNITS: "'KM-S'",
-    REF_PLANE: "'ECLIPTIC'",
-    TIME_TYPE: "'UT'",
-    CSV_FORMAT: "'YES'",
-  }
-  return `${API}?${new URLSearchParams(q)}`
-}
-const span = (start, stop, step) => ({
-  START_TIME: `'${start}'`,
-  STOP_TIME: `'${stop}'`,
-  STEP_SIZE: `'${step}'`,
-})
-
-async function query(target, center, time) {
-  const query = url(target, center, time)
-  const res = await fetch(query)
-  const { result, error } = await res.json()
-  if (error || !result?.includes('$$SOE')) throw new Error(error ?? result ?? res.statusText)
-  const rows = result
-    .split('$$SOE')[1]
-    .split('$$EOE')[0]
-    .trim()
-    .split('\n')
-    .map((line) => {
-      const c = line.split(',')
-      return { jd: Number(c[0]), v: c.slice(2, 11).map(Number) } // x y z vx vy vz lt range rate
-    })
-  const name = result.match(/Target body name: (.+?)\s*\{source: (.+?)\}/)
-  return { query, body: name[1], solution: name[2], rows }
-}
-
-const unix = (jd) => Math.round((jd - 2440587.5) * 86400)
+import { EARTH, SUN, query, span, toJson, unix } from './horizons.mjs'
 
 /** Evenly spaced states, for interpolating "right now". */
 async function states(target, start, stop, days) {
@@ -104,7 +59,5 @@ for (const [craft, id] of [['voyager1', '-31'], ['voyager2', '-32']]) {
   }
 }
 
-// One state per line keeps the file readable and its diffs small.
-const json = JSON.stringify(data, null, 1).replace(/\[\s+(-?[\d.][^[\]]*?)\s+\]/g, (_, n) => `[${n.replace(/\s+/g, '')}]`)
-await writeFile(new URL('../src/data/horizons.json', import.meta.url), json + '\n')
+await writeFile(new URL('../src/data/horizons.json', import.meta.url), toJson(data))
 console.log(`Saved ${data.earth.states.length} days from ${START} to ${STOP}.`)
