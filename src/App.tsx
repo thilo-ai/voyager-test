@@ -209,6 +209,9 @@ export function App() {
             top of this page are the same numbers in the same script.
           </p>
           <p>
+            <a href="/golden-record/">See what the drawings mean and what is on the record</a>
+          </p>
+          <p>
             <a href="/spacecraft/">See where it sits on the spacecraft</a>
           </p>
         </div>

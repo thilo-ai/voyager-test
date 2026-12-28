@@ -1,0 +1,179 @@
+/* The Golden Record's page: the cover beside its explanations, and the list of contents below. */
+.engraved {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(340px, 5fr);
+  gap: clamp(24px, 4vw, 72px);
+  padding-top: 40px;
+}
+.plate {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  justify-self: center;
+  width: min(100%, 100svh - 64px);
+  overflow: hidden;
+  border-radius: 50%;
+}
+.plate img,
+.plate svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.plate svg {
+  position: absolute;
+  inset: 0;
+}
+.shade {
+  fill: var(--space);
+  opacity: 0.68;
+  pointer-events: none;
+}
+.drawing {
+  fill: transparent;
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-opacity: 0.35;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+.drawing:hover {
+  fill: color-mix(in srgb, var(--gold) 12%, transparent);
+  stroke-opacity: 1;
+}
+.drawing.open {
+  fill: transparent;
+  stroke-width: 2.5;
+  stroke-opacity: 1;
+}
+.engraved .about {
+  padding: 0;
+  overflow: visible;
+}
+
+.contents {
+  padding-top: 96px;
+}
+.contents > h2 {
+  font-size: 1.9rem;
+  line-height: 1.2;
+}
+.loading {
+  padding: 32px 0;
+  color: var(--quiet);
+}
+
+/* jsudc's colours, in the page's own; its menus are drawn outside the list, in .udc-scope. */
+.udc-data-view,
+.udc-scope {
+  --background: var(--space);
+  --foreground: var(--text);
+  --surface: #0e0c12;
+  --surface-raised: #15120f;
+  --muted: #15120f;
+  --muted-foreground: var(--quiet);
+  --border: var(--rule);
+  --border-strong: #4d4429;
+  --input: #4d4429;
+  --ring: var(--gold);
+  --primary: var(--gold);
+  --primary-foreground: var(--space);
+  --hover: #1d1912;
+  --selected: #2c2718;
+  --font-sans: 'Jost Variable', 'Century Gothic', sans-serif;
+  --udc-toolbar-control-height: 44px;
+  --udc-toolbar-font-size: 1rem;
+  --udc-toolbar-line-height: 1.5rem;
+  --udc-toolbar-gap: 12px;
+  --udc-search-width: min(100%, 24rem);
+  --udc-count-font-size: 1rem;
+}
+.udc-toolbar {
+  padding-inline: 0;
+}
+
+.kind {
+  padding-top: 40px;
+}
+.kind header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 20px;
+}
+.kind header p {
+  flex-basis: 100%;
+  color: var(--quiet);
+}
+.kind h3 {
+  font-size: 1.6rem;
+  line-height: 1.3;
+}
+.kind h3 span {
+  color: var(--quiet);
+}
+.kind button {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.kind button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.kind ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kind .udc-card {
+  padding: 14px 18px 16px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+.kind h4 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 1.1rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.kind .udc-card p {
+  margin-top: 6px;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.kind .quiet {
+  color: var(--quiet);
+}
+
+@media (max-width: 860px) and (orientation: portrait) {
+  .engraved {
+    display: block;
+    padding-top: 0;
+  }
+  /* The photo stays in sight above the explanations, like the model on the spacecraft's page. */
+  .plate {
+    top: 0;
+    z-index: 1;
+    width: min(100%, 50svh);
+    margin-inline: auto;
+    box-shadow: 0 0 0 100vmax var(--space);
+    clip-path: inset(0 -100vmax -4px);
+  }
+  .engraved .about {
+    padding-top: 20px;
+  }
+  .contents {
+    padding-top: 64px;
+  }
+}
