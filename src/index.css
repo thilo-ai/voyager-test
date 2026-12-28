@@ -1,0 +1,389 @@
+/* Colours sampled from the photo of the cover: the black behind it, the lit
+   engraving, the olive gold of the plate and the orange flare on its rim. */
+:root {
+  --space: #05040b;
+  --rule: #2c2718;
+  --text: #ece4d0;
+  --quiet: #a99c7b;
+  --gold: #ffd978;
+  --ember: #f0924a;
+  color-scheme: dark;
+  font-family: 'Jost Variable', 'Century Gothic', sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  background: var(--space);
+  color: var(--text);
+}
+
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  font-weight: 400;
+  text-wrap: balance;
+}
+a {
+  color: var(--gold);
+  text-underline-offset: 0.2em;
+}
+a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.digits {
+  position: relative;
+  white-space: nowrap;
+}
+.d {
+  display: inline-block;
+  width: 0.58em;
+  text-align: center;
+}
+
+main {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 64px);
+}
+
+/* The flights */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 13fr) minmax(400px, 7fr);
+  grid-template-rows: 1fr 1fr;
+  column-gap: 32px;
+  height: clamp(680px, 100svh, 940px);
+  padding: 40px 0;
+}
+.hero header {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  width: min(33%, 440px);
+}
+h1 {
+  font-size: clamp(2.3rem, 3.7vw, 3.3rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+.notice {
+  margin-top: 16px;
+  color: var(--ember);
+}
+.map {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  justify-self: end;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+.map .label {
+  font-size: 4.2px;
+  fill: var(--quiet);
+}
+.map .name {
+  font-size: 5px;
+}
+.arc,
+.plane,
+.track {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.arc {
+  stroke: var(--quiet);
+  stroke-width: 1;
+  stroke-dasharray: 9 6;
+}
+.plane {
+  stroke: var(--quiet);
+  stroke-width: 1;
+}
+.planet {
+  fill: var(--quiet);
+}
+.sun {
+  fill: #fff6dc;
+}
+.track {
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+.track.one {
+  stroke: var(--gold);
+}
+.track.two {
+  stroke: var(--ember);
+}
+.craft.one,
+.craft.one .name {
+  fill: var(--gold);
+}
+.craft.two,
+.craft.two .name {
+  fill: var(--ember);
+}
+.ping {
+  animation: ping 3s ease-out infinite;
+}
+@keyframes ping {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+    transform: scale(5);
+  }
+}
+
+.readout {
+  grid-column: 2;
+}
+.readout.one {
+  align-self: start;
+}
+.readout.two {
+  align-self: end;
+}
+.readout h2 {
+  font-size: 1.35rem;
+}
+.one > h2,
+th.one {
+  color: var(--gold);
+}
+.two > h2,
+th.two {
+  color: var(--ember);
+}
+.distance {
+  font-size: clamp(2.2rem, 3.35vw, 3.1rem);
+  font-weight: 300;
+  line-height: 1.1;
+}
+.distance .unit {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+.binary {
+  display: flex;
+  align-items: center;
+  height: 16px;
+  margin: 16px 0 12px;
+}
+.binary i {
+  flex: none;
+  width: 10px;
+  height: 2px;
+  background: linear-gradient(currentColor 0 0) center / 7px 2px no-repeat;
+}
+.binary .one {
+  height: 14px;
+  background-size: 2px 14px;
+}
+.readout.one .binary {
+  color: var(--gold);
+}
+.readout.two .binary {
+  color: var(--ember);
+}
+.light {
+  color: var(--quiet);
+}
+.light .digits {
+  color: var(--text);
+}
+.since {
+  position: absolute;
+  left: 0;
+  bottom: 40px;
+  width: min(29%, 360px);
+  color: var(--quiet);
+}
+.since .digits {
+  color: var(--text);
+}
+
+/* Side by side */
+.details {
+  padding: 96px 0;
+}
+.details h2,
+.cover h2 {
+  font-size: 1.9rem;
+  line-height: 1.2;
+}
+table {
+  width: 100%;
+  margin-top: 32px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+th,
+td {
+  padding: 18px 24px 18px 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+thead th,
+thead td {
+  border: 0;
+  padding-bottom: 10px;
+  font-size: 1.2rem;
+}
+tbody th {
+  color: var(--quiet);
+}
+tbody td {
+  font-size: 1.3rem;
+  line-height: 1.35;
+}
+small {
+  display: block;
+  margin-top: 4px;
+  max-width: 34ch;
+  font-size: 1rem;
+  color: var(--quiet);
+}
+
+/* The photo */
+.cover {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: center;
+}
+.cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 50%;
+}
+.cover p {
+  margin-top: 14px;
+  max-width: 46ch;
+}
+.cover p + h2 {
+  margin-top: 48px;
+}
+
+footer {
+  margin-top: 96px;
+  padding: 32px 0 64px;
+  border-top: 1px solid var(--rule);
+  color: var(--quiet);
+  font-size: 1rem;
+}
+footer p {
+  max-width: 78ch;
+}
+footer p + p {
+  margin-top: 10px;
+}
+
+@media (max-width: 1080px) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    height: auto;
+    padding: 32px 0 0;
+  }
+  .hero header,
+  .since {
+    position: static;
+    width: auto;
+  }
+  .map {
+    align-self: center;
+    width: 100%;
+    max-width: 620px;
+    height: auto;
+  }
+  .readout.one,
+  .readout.two {
+    align-self: start;
+  }
+  .details {
+    padding: 72px 0;
+  }
+  .cover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .map .label {
+    font-size: 7.4px;
+  }
+  .map .name {
+    font-size: 8.4px;
+  }
+  .distance {
+    font-size: clamp(1.9rem, 10.2vw, 2.6rem);
+  }
+  .binary i {
+    width: 8px;
+    background-size: 5px 2px;
+  }
+  .binary .one {
+    background-size: 2px 14px;
+  }
+  thead {
+    display: none;
+  }
+  table,
+  tbody,
+  tr,
+  tbody th,
+  tbody td {
+    display: block;
+  }
+  tr {
+    padding: 18px 0;
+    border-top: 1px solid var(--rule);
+  }
+  tbody th,
+  tbody td {
+    padding: 0;
+    border: 0;
+  }
+  tbody td {
+    margin-top: 12px;
+    padding-left: 14px;
+    border-left: 2px solid var(--gold);
+  }
+  tbody td:last-child {
+    border-color: var(--ember);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ping {
+    animation: none;
+    opacity: 0;
+  }
+}
