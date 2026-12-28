@@ -636,14 +636,14 @@ main > .about {
   object-fit: contain;
   background: var(--quiet);
 }
-.craftpage button {
+:is(.craftpage, .about) button {
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
-.craftpage button:focus-visible {
+:is(.craftpage, .about) button:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
@@ -665,6 +665,7 @@ main > .about {
   padding: 0;
   border-radius: 50%;
   pointer-events: auto;
+  touch-action: none;
 }
 .marks button::before {
   content: '';

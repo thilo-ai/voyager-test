@@ -39,6 +39,8 @@ const ANCHORS: Record<Part, Vector3> = {
   magnetometer: new Vector3(0, 8.6, 16.6),
   record: new Vector3(1.97, -2.65, 0),
 }
+/** How far, in pixels, a press may move and still be a click. */
+const CLICK = 6
 const BUS = new Vector3(0, -1.5, 0)
 const BOOM = [new Vector3(0, -1.6, 3), new Vector3(0, 15.6, 26)]
 
@@ -130,7 +132,7 @@ export async function createViewer({ stage, marks, light, still, picked, lost }:
     return { target, distance: reach - middle.dot(back), direction: back }
   }
 
-  function fly(target: Vector3, distance: number, direction: Vector3) {
+  function fly(target: Vector3, distance: number, direction: Vector3, arrived?: () => void) {
     const place = (t: Vector3, d: number, s: Spherical) => {
       controls.target.copy(t)
       camera.position.setFromSpherical(s).multiplyScalar(d).add(t)
@@ -140,7 +142,8 @@ export async function createViewer({ stage, marks, light, still, picked, lost }:
     if (still()) {
       flight = undefined
       place(target, distance, end)
-      return ask()
+      ask()
+      return arrived?.()
     }
     const away = camera.position.clone().sub(controls.target)
     const start = new Spherical().setFromVector3(away)
@@ -156,6 +159,7 @@ export async function createViewer({ stage, marks, light, still, picked, lost }:
         near * (distance / near) ** e,
         new Spherical(1, MathUtils.lerp(start.phi, end.phi, e), start.theta + turn * e),
       )
+      if (w === 1) arrived?.()
       return w < 1
     }
     ask()
@@ -213,12 +217,13 @@ export async function createViewer({ stage, marks, light, still, picked, lost }:
     if (flight || more) ask()
   }
 
-  function show(name?: Part) {
+  /** Fly to a part; `arrived` is not called when something else interrupts the flight. */
+  function show(name?: Part, arrived?: () => void) {
     shown = name ?? 'whole'
     for (const part of PARTS)
       for (const mesh of meshes[part]) (mesh.material as MeshStandardMaterial).emissiveIntensity = part === name ? 0.13 : 0
     const { target, distance, direction } = fit(shown)
-    fly(target, distance, direction)
+    fly(target, distance, direction, arrived)
   }
 
   function zoom(factor: number) {
@@ -275,12 +280,13 @@ export async function createViewer({ stage, marks, light, still, picked, lost }:
 
   const off = new AbortController()
   const { signal } = off
+  const moved = (e: MouseEvent, [x, y]: number[]) => Math.hypot(e.clientX - x, e.clientY - y) > CLICK
   let pressed = [0, 0]
   canvas.addEventListener('pointerdown', (e) => (pressed = [e.clientX, e.clientY]), { signal })
   canvas.addEventListener(
     'click',
     (e) => {
-      if (Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 6) return
+      if (moved(e, pressed)) return
       const part = PARTS.find((name) => name === partAt(e.offsetX, e.offsetY))
       if (part) picked(part)
     },
@@ -300,8 +306,38 @@ export async function createViewer({ stage, marks, light, still, picked, lost }:
     { signal },
   )
   canvas.addEventListener('webglcontextlost', lost, { signal })
-  // A mouse wheel over a name zooms like anywhere else.
-  for (const mark of Object.values(marks))
+  // Over a name, a drag turns the model and a mouse wheel zooms, like anywhere else.
+  for (const mark of Object.values(marks)) {
+    const presses = new Map<number, PointerEvent>()
+    let dragged = false
+    const release = (e: PointerEvent) => presses.delete(e.pointerId)
+    mark.addEventListener(
+      'pointerdown',
+      (e) => {
+        dragged = false
+        presses.set(e.pointerId, e)
+        // Follow a quick drag off the name too.
+        mark.setPointerCapture(e.pointerId)
+      },
+      { signal },
+    )
+    mark.addEventListener(
+      'pointermove',
+      (e) => {
+        const press = presses.get(e.pointerId)
+        if (!press || !moved(e, [press.clientX, press.clientY])) return
+        release(e)
+        dragged = true
+        // The controls take it from where it began.
+        canvas.dispatchEvent(new PointerEvent('pointerdown', press))
+        canvas.setPointerCapture(e.pointerId)
+      },
+      { signal },
+    )
+    mark.addEventListener('pointerup', release, { signal })
+    mark.addEventListener('pointercancel', release, { signal })
+    // The end of a drag is not a click; one from the keyboard has no detail.
+    mark.addEventListener('click', (e) => dragged && e.detail && e.stopPropagation(), { signal })
     mark.addEventListener(
       'wheel',
       (e) => {
@@ -310,6 +346,7 @@ export async function createViewer({ stage, marks, light, still, picked, lost }:
       },
       { signal, passive: false },
     )
+  }
   controls.addEventListener('start', () => {
     flight = undefined
     shown = undefined

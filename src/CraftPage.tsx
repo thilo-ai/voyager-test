@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import still from './assets/voyager-still.webp'
 import { calm, hasWebGL, PHONE } from './device'
+import { Explained, type Explanation } from './Explained'
 import type { createViewer, Part } from './viewer'
 
+const RECORD = '/golden-record/'
 const MODEL = 'https://science.nasa.gov/3d-resources/voyager-probe-b/'
 
-const PARTS: { id: Part; name: string; text: ReactNode }[] = [
+const PARTS: Explanation<Part>[] = [
   {
     id: 'antenna',
     name: 'Antenna',
@@ -74,7 +76,7 @@ const PARTS: { id: Part; name: string; text: ReactNode }[] = [
           and greetings in 55 languages.
         </p>
         <p>
-          The engravings explain how to play it. <a href="/#record">See a photo of the cover</a>
+          The engravings explain how to play it. <a href={RECORD}>Open the Golden Record</a>
         </p>
       </>
     ),
@@ -86,20 +88,17 @@ type Viewer = Awaited<ReturnType<typeof createViewer>>
 export function CraftPage() {
   const stage = useRef<HTMLDivElement>(null)
   const marks = useRef({} as Record<Part, HTMLButtonElement>)
-  const items = useRef({} as Record<Part, HTMLLIElement>)
   const viewer = useRef<Viewer>(undefined)
   const [open, setOpen] = useState<Part>()
   const [state, setState] = useState<'loading' | 'ready' | 'flat'>('loading')
 
-  const pick = (part?: Part) => {
+  const pick = (part?: Part, arrived?: () => void) => {
     setOpen(part)
-    viewer.current?.show(part)
+    viewer.current?.show(part, arrived)
   }
 
-  // On a phone the list is below the model: bring the explanation into sight.
-  useEffect(() => {
-    if (open) items.current[open].scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' })
-  }, [open])
+  /** On the model itself, the record opens its own page once the camera is there. */
+  const pickOnModel = (part: Part) => pick(part, part === 'record' ? () => location.assign(RECORD) : undefined)
 
   useEffect(() => {
     let gone = false
@@ -115,7 +114,7 @@ export function CraftPage() {
           marks: marks.current,
           light: matchMedia(PHONE).matches,
           still: () => calm.matches,
-          picked: pick,
+          picked: pickOnModel,
           lost: flat,
         })
         if (gone) return made.dispose()
@@ -149,9 +148,9 @@ export function CraftPage() {
                 if (el) marks.current[p.id] = el
               }}
               aria-pressed={open === p.id}
-              onClick={() => pick(p.id)}
+              onClick={() => pickOnModel(p.id)}
             >
-              <span>{p.name}</span>
+              <span>{p.id === 'record' ? 'Open the Golden Record' : p.name}</span>
             </button>
           ))}
         </div>
@@ -182,30 +181,7 @@ export function CraftPage() {
             ? 'Pick a part to read what it does.'
             : 'Drag to turn it, scroll or pinch to zoom, and pick a part to see what it does.'}
         </p>
-        <ul>
-          {PARTS.map((p) => (
-            <li
-              key={p.id}
-              ref={(el) => {
-                if (el) items.current[p.id] = el
-              }}
-            >
-              <h2>
-                <button
-                  type="button"
-                  aria-expanded={open === p.id}
-                  aria-controls={`${p.id}-text`}
-                  onClick={() => pick(open === p.id ? undefined : p.id)}
-                >
-                  {p.name}
-                </button>
-              </h2>
-              <div id={`${p.id}-text`} hidden={open !== p.id}>
-                {p.text}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <Explained items={PARTS} open={open} pick={pick} />
         <p className="credit">
           3D model: <a href={MODEL}>Voyager Probe (B)</a>, NASA/Michael D. Carbajal, from NASA 3D Resources. This site is
           not affiliated with NASA.

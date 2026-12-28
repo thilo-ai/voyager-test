@@ -6,7 +6,7 @@ Where Voyager 1 and Voyager 2 are right now, with live counters, and their whole
 npm install
 npm run dev      # local dev server
 npm run build    # type-check and build to dist/
-npm test         # compare the positions with Horizons' own, and check the camera
+npm test         # compare the positions with Horizons' own, check the camera and the record's list
 npm run data     # download the positions again
 npm run model    # download NASA's 3D model again
 ```
@@ -26,6 +26,14 @@ On a phone the journey uses `src/data/journey-light.json`, which `scripts/lighte
 `/spacecraft/` is a page of its own, where the model can be turned and its main parts are explained. The journey uses the same model.
 
 The model is [Voyager Probe (B)](https://science.nasa.gov/3d-resources/voyager-probe-b/) by NASA/Michael D. Carbajal, from NASA 3D Resources. `scripts/fetch-craft.mjs` downloads it, splits off and names the parts the page explains, and packs it into `src/assets/voyager.glb`; the shapes and textures are NASA's. `src/assets/voyager-still.webp` is NASA's own picture of it, shown when WebGL is not available.
+
+## The Golden Record
+
+`/golden-record/` explains the drawings on the record's cover and lists everything the record holds. It opens from the record on the spacecraft's model.
+
+The list is a [jsudc](https://jsudc.dev) data view. There is no server: `src/record.ts` gives jsudc's client a `fetch` that answers from `src/data/golden-record.json`, and `src/Catalogue.tsx` draws the cards under a heading for each kind.
+
+The greetings, music, most sounds and picture credits come from [NASA](https://science.nasa.gov/mission/voyager/golden-record-contents/), the order and some details of the pictures and sounds from [Wikipedia](https://en.wikipedia.org/wiki/Contents_of_the_Voyager_Golden_Record). There is no audio, because the music is copyrighted, and pictures are only linked where NASA shows them.
 
 ## Photos
 
