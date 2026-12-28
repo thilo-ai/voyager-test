@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import cover from './assets/golden-record-cover.webp'
 import data from './data/horizons.json'
 import { arrival, describe, lightDayCrossing, seriesEnd, stateAt } from './ephemeris'
+import { Journey } from './Journey'
 import { CoverBinary, Digits } from './Live'
 import { Map } from './Map'
 import { useNow } from './useNow'
@@ -75,6 +76,9 @@ export function App() {
       <section className="hero">
         <header>
           <h1>Where the Voyagers are right now</h1>
+          <p className="go">
+            <a href="#journey">See how they got there</a>
+          </p>
           {clock !== now && (
             <p className="notice">
               The saved positions cover {day.format(FIRST * 1000)} to {day.format(LAST * 1000)}. Your clock is outside
@@ -110,6 +114,8 @@ export function App() {
           <Digits>{three.format(v1.signal * 100)}</Digits>% of the way to Voyager 1.
         </p>
       </section>
+
+      <Journey />
 
       <section className="details">
         <h2>The two flights, side by side</h2>
@@ -213,7 +219,11 @@ export function App() {
           spacecraft is at this instant, not where its latest signal left from.
         </p>
         <p>The map folds both flights onto one side of the Sun. Distances from the Sun and heights are to scale.</p>
-        <p>Record cover photo: NASA/JPL. This site is not affiliated with NASA.</p>
+        <p>
+          In the journey, paths, planet sizes and distances are to scale, and dots mark what would be too small to see.
+          The planets’ colours are simplified. Around each flyby the path is measured from the planet itself.
+        </p>
+        <p>Record cover photo: NASA/JPL. The flyby photos are credited beside each one. This site is not affiliated with NASA.</p>
       </footer>
     </main>
   )
