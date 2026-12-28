@@ -2,21 +2,22 @@ import { useMemo, useState } from 'react'
 import cover from './assets/golden-record-cover.webp'
 import data from './data/horizons.json'
 import { arrival, describe, lightDayCrossing, seriesEnd, stateAt } from './ephemeris'
+import { hms, km, whole } from './format'
 import { Journey } from './Journey'
 import { CoverBinary, Digits } from './Live'
 import { Map } from './Map'
+import { Message } from './Message'
+import { PaleBlueDot } from './PaleBlueDot'
 import { useNow } from './useNow'
 
 const { constants, voyager1, voyager2, earth, neptune } = data
 const LIGHT_DAY_KM = 86400 * constants.lightKmPerSecond
 
-const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const fixed = (digits: number) =>
   new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 const one = fixed(1)
 const three = fixed(3)
 const five = fixed(5)
-const km = (n: number) => whole.format(Math.floor(n))
 const moment = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',
   day: 'numeric',
@@ -27,12 +28,6 @@ const moment = new Intl.DateTimeFormat('en-GB', {
 })
 const month = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const day = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
-
-const hms = (seconds: number) => {
-  const s = Math.floor(seconds)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${Math.floor(s / 3600)} h ${pad(Math.floor(s / 60) % 60)} min ${pad(s % 60)} s`
-}
 
 const toAu = ([along, above]: number[]) => ({ along: along / constants.kmPerAu, above: above / constants.kmPerAu })
 const paths = { voyager1: data.paths.voyager1.points.map(toAu), voyager2: data.paths.voyager2.points.map(toAu) }
@@ -79,6 +74,7 @@ export function App() {
           <p className="go">
             <a href="#journey">See how they got there</a>
             <a href="/spacecraft/">Look at the spacecraft up close</a>
+            <a href="#message">Write to Voyager 1</a>
           </p>
           {clock !== now && (
             <p className="notice">
@@ -217,6 +213,9 @@ export function App() {
         </div>
       </section>
 
+      <Message clock={clock} stopped={clock !== now} />
+      <PaleBlueDot />
+
       <footer>
         <p>
           Every position, distance and speed is calculated in your browser from{' '}
@@ -233,7 +232,11 @@ export function App() {
           The planets’ colours are simplified. Around each flyby the path is measured from the planet itself.
         </p>
         <p>
-          Record cover photo: NASA/JPL. The flyby photos are credited beside each one. 3D model of the spacecraft:{' '}
+          The message is never sent anywhere. Its signal is timed from the centre of the Earth to where Voyager 1 will be
+          when it arrives, and passes the Moon and the planets at their average distances.
+        </p>
+        <p>
+          Record cover photo: NASA/JPL. The other photos are credited beside each one. 3D model of the spacecraft:{' '}
           <a href="https://science.nasa.gov/3d-resources/voyager-probe-b/">Voyager Probe (B)</a>, NASA/Michael D.
           Carbajal. This site is not affiliated with NASA.
         </p>

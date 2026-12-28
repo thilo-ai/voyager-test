@@ -35,9 +35,13 @@ The list is a [jsudc](https://jsudc.dev) data view. There is no server: `src/rec
 
 The greetings, music, most sounds and picture credits come from [NASA](https://science.nasa.gov/mission/voyager/golden-record-contents/), the order and some details of the pictures and sounds from [Wikipedia](https://en.wikipedia.org/wiki/Contents_of_the_Voyager_Golden_Record). There is no audio, because the music is copyrighted, and pictures are only linked where NASA shows them.
 
+## The message
+
+At the end of the page a visitor can write to Voyager 1 and follow the signal at the real speed of light. Nothing is transmitted and no request is made: the text and the time it was sent are kept in the browser's `localStorage`, so that the signal is still on its way after a reload.
+
 ## Photos
 
-The flyby photos in `src/assets/flybys` were taken by the Voyagers and come from [NASA's Photojournal](https://science.nasa.gov/photojournal/), scaled down. They may be used with credit under the [JPL Image Use Policy](https://www.jpl.nasa.gov/jpl-image-use-policy).
+`src/assets/pale-blue-dot.webp` is the 2020 version of the Pale Blue Dot, [PIA23645](https://photojournal.jpl.nasa.gov/catalog/PIA23645), NASA/JPL-Caltech, scaled down. The flyby photos in `src/assets/flybys` were taken by the Voyagers and come from [NASA's Photojournal](https://science.nasa.gov/photojournal/), scaled down. All of them may be used with credit under the [JPL Image Use Policy](https://www.jpl.nasa.gov/jpl-image-use-policy).
 
 | File | Photojournal | Credit |
 | --- | --- | --- |
@@ -54,4 +58,4 @@ Every push to `main` builds the site and copies it to https://voyager-test.demo.
 
 ## License
 
-The code is MIT licensed, see [LICENSE](LICENSE). The photo of the record cover is by NASA/JPL; the flyby photos are listed above. The 3D model of the spacecraft is by NASA/Michael D. Carbajal.
+The code is MIT licensed, see [LICENSE](LICENSE). The photo of the record cover is by NASA/JPL; the other photos are listed above. The 3D model of the spacecraft is by NASA/Michael D. Carbajal.
