@@ -1,0 +1,135 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One deploy at a time: a second merge waits for the first instead of cutting it off.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://voyager-test.demo.thilo-ai.com
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the site
+        run: npm run build
+
+      - name: Keep the built site for the deploy job
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check that the deploy secrets are set
+        env:
+          DEPLOY_JUMP_KEY: ${{ secrets.DEPLOY_JUMP_KEY }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          missing=0
+          for name in DEPLOY_JUMP_KEY DEPLOY_KEY DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=Missing secret::The repository secret $name is missing or empty. Add it under Settings > Secrets and variables > Actions."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Fetch the built site
+        uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: dist
+
+      - name: Set up SSH through the jump host
+        env:
+          DEPLOY_JUMP_KEY: ${{ secrets.DEPLOY_JUMP_KEY }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_JUMP_KEY" > ~/.ssh/deploy_jump_key
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<'EOF'
+          Host jump
+            HostName 65.108.45.136
+            User insider
+            IdentityFile ~/.ssh/deploy_jump_key
+
+          Host demo
+            HostName 192.168.124.63
+            User deploy
+            IdentityFile ~/.ssh/deploy_key
+            ProxyJump jump
+
+          Host *
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile ~/.ssh/known_hosts
+            ConnectTimeout 20
+          EOF
+
+      # The key may only write into the site's own folder, so "/" is that folder.
+      - name: Copy the site to the server
+        run: rsync -rtz --delete dist/ demo:/
+
+      - name: Check that the public address serves this build
+        run: |
+          served="$(mktemp)"
+          cd dist
+          find . -type f -printf '%P\n' > "$RUNNER_TEMP/files"
+          for attempt in 1 2 3 4 5 6; do
+            stale=""
+            while IFS= read -r file; do
+              path="$file"
+              if [ "$file" = index.html ]; then path=""; fi
+              if ! curl -fsS --max-time 20 -H 'Cache-Control: no-cache' -o "$served" "$SITE_URL/$path" \
+                || ! cmp -s "$file" "$served"; then
+                stale="$file"
+                break
+              fi
+            done < "$RUNNER_TEMP/files"
+            if [ -z "$stale" ]; then
+              echo "$SITE_URL serves this build."
+              exit 0
+            fi
+            echo "Attempt $attempt: $stale is not the version just built."
+            if [ "$attempt" -lt 6 ]; then sleep 5; fi
+          done
+          echo "::error title=Site not updated::$SITE_URL does not serve the build that was just copied (first difference: $stale)."
+          exit 1
