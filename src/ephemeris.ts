@@ -76,6 +76,14 @@ export function arrival(from: Series, to: Series, t: number, k: Constants) {
   return t + travel
 }
 
+/** When a signal sent at `t` toward `to` is `radius` km from the Sun, for a radius larger than the sender's. */
+export function passing(from: Series, to: Series, t: number, radius: number, k: Constants) {
+  const origin = stateAt(from, t).r
+  const path = minus(stateAt(to, arrival(from, to, t, k)).r, origin)
+  const along = dot(origin, path) / length(path)
+  return t + (Math.sqrt(along * along + radius * radius - dot(origin, origin)) - along) / k.lightKmPerSecond
+}
+
 /** The last time before `t` that the craft passed one light-day from Earth, if the data shows one. */
 export function lightDayCrossing(craft: Series, earth: Series, t: number, k: Constants) {
   const limit = DAY * k.lightKmPerSecond
