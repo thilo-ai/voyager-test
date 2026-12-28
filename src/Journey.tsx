@@ -6,6 +6,7 @@ import voyager2Neptune from './assets/flybys/voyager2-neptune.webp'
 import voyager2Saturn from './assets/flybys/voyager2-saturn.webp'
 import voyager2Uranus from './assets/flybys/voyager2-uranus.webp'
 import flybys from './data/flybys.json'
+import { calm, hasWebGL, PHONE } from './device'
 import { flatView } from './flat'
 import { FlatMap } from './FlatMap'
 import { flights, type Flights, type Readout } from './journey'
@@ -196,18 +197,9 @@ const STEPS: Step[] = [
 
 type SceneHandle = ReturnType<typeof import('./scene').createScene>
 
-const PHONE = '(max-width: 860px), (max-height: 500px) and (pointer: coarse)'
-const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const watchCalm = (changed: () => void) => {
   calm.addEventListener('change', changed)
   return () => calm.removeEventListener('change', changed)
-}
-
-const hasWebGL = () => {
-  const gl = document.createElement('canvas').getContext('webgl2')
-  // Browsers allow only a few of these at a time, so give it straight back.
-  gl?.getExtension('WEBGL_lose_context')?.loseContext()
-  return !!gl
 }
 
 export function Journey() {
@@ -285,7 +277,7 @@ export function Journey() {
           phone ? import('./data/journey-light.json') : import('./data/journey.json'),
         ])
         if (gone) return
-        scene = createScene(stage.current!, frame.current!, data.default, phone, give)
+        scene = createScene(stage.current!, frame.current!, data.default, phone, ask, give)
         ask()
       } catch (error) {
         console.error(error)

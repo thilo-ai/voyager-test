@@ -94,6 +94,12 @@ h1 {
 .go {
   margin-top: 14px;
 }
+.go a {
+  display: table;
+}
+.go a + a {
+  margin-top: 4px;
+}
 .map {
   grid-column: 1;
   grid-row: 1 / 3;
@@ -271,6 +277,53 @@ th.two {
   height: 100%;
   overflow: visible;
 }
+/* Dots and names apart, so that every name can go where there is room for it */
+.flatmap .leaders {
+  position: absolute;
+  inset: 0;
+}
+.flatmap line {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.7;
+}
+.flatmap i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  translate: -50% -50%;
+}
+.flatmap i.star {
+  width: 10px;
+  height: 10px;
+  background: #fff6dc;
+}
+.flatmap i.craft {
+  width: 8px;
+  height: 8px;
+}
+.flatmap .name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.flatmap .name.craft {
+  font-size: 1rem;
+}
+.flatmap :is(.star, .world) {
+  color: var(--quiet);
+}
+.flatmap .craft.one {
+  color: var(--gold);
+}
+.flatmap .craft.two {
+  color: var(--ember);
+}
 .orbit {
   fill: none;
   stroke: var(--quiet);
@@ -330,6 +383,12 @@ th.two {
   left: -4px;
   width: 8px;
   height: 8px;
+}
+.labels .craft.drawn {
+  text-indent: var(--beside);
+}
+.labels .craft.drawn::before {
+  display: none;
 }
 .labels .craft.one {
   color: var(--gold);
@@ -541,6 +600,219 @@ footer p + p {
   margin-top: 10px;
 }
 
+/* The spacecraft's own page: the model beside the text, or above it on a narrow screen */
+main > .model,
+main > .about {
+  width: auto;
+  margin: 0;
+}
+.craftpage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 31vw, 460px);
+  height: 100svh;
+}
+.model {
+  position: relative;
+  overflow: hidden;
+}
+.model canvas {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+.model canvas:active {
+  cursor: grabbing;
+}
+.model canvas:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -4px;
+}
+.model img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  object-fit: contain;
+  background: var(--quiet);
+}
+.craftpage button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.craftpage button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.craftpage:not(.ready) .marks {
+  visibility: hidden;
+}
+.marks button {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  pointer-events: auto;
+}
+.marks button::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: var(--space);
+}
+.marks button:hover::before,
+.marks button[aria-pressed='true']::before {
+  background: var(--gold);
+}
+.marks span {
+  position: absolute;
+  top: 2px;
+  left: 25px;
+  padding: 0 5px;
+  background: color-mix(in srgb, var(--space) 72%, transparent);
+  font-size: 1rem;
+  line-height: 24px;
+  white-space: nowrap;
+}
+.marks .left span {
+  right: 25px;
+  left: auto;
+}
+.marks .bare span {
+  visibility: hidden;
+}
+.marks .bare:is(:hover, :focus-visible) {
+  z-index: 1;
+}
+.marks .bare:is(:hover, :focus-visible) span {
+  visibility: visible;
+}
+.marks .behind:not(:hover, :focus-visible) {
+  opacity: 0.45;
+}
+.wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--quiet);
+}
+.zoom {
+  position: absolute;
+  bottom: 24px;
+  left: var(--side);
+  display: flex;
+  gap: 8px;
+}
+.craftpage .zoom button {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--space) 78%, transparent);
+}
+.craftpage .zoom button:hover {
+  border-color: var(--gold);
+}
+.about {
+  padding: 40px var(--side) 32px 24px;
+  overflow-y: auto;
+}
+.about h1 {
+  margin-top: 24px;
+}
+.about .lead {
+  margin-top: 14px;
+}
+.about ul {
+  margin: 28px 0 0;
+  padding: 0;
+  border-bottom: 1px solid var(--rule);
+  list-style: none;
+}
+.about li {
+  border-top: 1px solid var(--rule);
+}
+.about h2 {
+  font-size: 1.35rem;
+}
+.about h2 button {
+  width: 100%;
+  padding: 11px 0;
+  text-align: left;
+}
+.about h2 button:hover,
+.about h2 button[aria-expanded='true'] {
+  color: var(--gold);
+}
+.about li p {
+  margin-bottom: 14px;
+}
+.about .credit {
+  margin-top: 24px;
+  color: var(--quiet);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 860px) and (orientation: portrait) {
+  .craftpage {
+    display: block;
+    height: auto;
+  }
+  .craftpage .model {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 54svh;
+    border-bottom: 1px solid var(--rule);
+    background: var(--space);
+  }
+  .about {
+    padding: 20px var(--side) 40px;
+    overflow: visible;
+  }
+  .about h1 {
+    margin-top: 14px;
+  }
+  .about li {
+    scroll-margin: calc(54svh + 8px) 0 16px;
+  }
+  .marks button {
+    top: -20px;
+    left: -20px;
+    width: 40px;
+    height: 40px;
+  }
+  .marks button::before {
+    inset: 13px;
+  }
+  .marks span {
+    top: 8px;
+    left: 31px;
+    font-size: 0.9rem;
+  }
+  .marks .left span {
+    right: 31px;
+  }
+  .zoom {
+    bottom: 12px;
+  }
+}
+
 @media (max-width: 1080px) {
   .hero {
     display: flex;
@@ -619,6 +891,21 @@ footer p + p {
   }
   .card small {
     font-size: 0.8rem;
+  }
+}
+
+/* The smallest phones: keep each line of the clock on one line, and the map as large as it can be. */
+@media (max-width: 360px) and (orientation: portrait) {
+  .clock {
+    top: 10px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+  .clock .date {
+    font-size: 1.1rem;
+  }
+  .flat .frame {
+    top: 100px;
   }
 }
 
