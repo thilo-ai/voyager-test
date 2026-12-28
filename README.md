@@ -8,6 +8,7 @@ npm run dev      # local dev server
 npm run build    # type-check and build to dist/
 npm test         # compare the positions with Horizons' own, and check the camera
 npm run data     # download the positions again
+npm run model    # download NASA's 3D model again
 ```
 
 ## Data
@@ -19,6 +20,12 @@ The saved positions run from 1 October 2026 to 1 January 2031. After that the co
 `src/data/journey.json` holds both flights since launch, the planets and their orbits, also with every query. The requests are sent one at a time. Around each flyby the path is saved as seen from the planet: Horizons' Sun-centred planet positions come from a newer solution than the trajectories, and subtracting them would be up to 13,600 km off at Neptune. `src/data/flybys.json` has the closest approaches.
 
 On a phone the journey uses `src/data/journey-light.json`, which `scripts/lighten.mjs` thins from the full file, and draws fewer pixels. When WebGL is not available or the visitor prefers reduced motion, the same thinned data makes a flat map with one still picture per step, and three.js is not loaded.
+
+## The spacecraft
+
+`/spacecraft/` is a page of its own, where the model can be turned and its main parts are explained. The journey uses the same model.
+
+The model is [Voyager Probe (B)](https://science.nasa.gov/3d-resources/voyager-probe-b/) by NASA/Michael D. Carbajal, from NASA 3D Resources. `scripts/fetch-craft.mjs` downloads it, splits off and names the parts the page explains, and packs it into `src/assets/voyager.glb`; the shapes and textures are NASA's. `src/assets/voyager-still.webp` is NASA's own picture of it, shown when WebGL is not available.
 
 ## Photos
 
@@ -39,4 +46,4 @@ Every push to `main` builds the site and copies it to https://voyager-test.demo.
 
 ## License
 
-The code is MIT licensed, see [LICENSE](LICENSE). The photo of the record cover is by NASA/JPL; the flyby photos are listed above.
+The code is MIT licensed, see [LICENSE](LICENSE). The photo of the record cover is by NASA/JPL; the flyby photos are listed above. The 3D model of the spacecraft is by NASA/Michael D. Carbajal.

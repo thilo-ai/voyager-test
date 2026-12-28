@@ -10,6 +10,7 @@ import {
   DirectionalLight,
   DoubleSide,
   Group,
+  HemisphereLight,
   Line,
   LineBasicMaterial,
   Matrix4,
@@ -49,6 +50,7 @@ import {
   type Readout,
   type Vec,
 } from './journey'
+import { loadModel, SPAN } from './model'
 
 const RAD = Math.PI / 180
 const OBLIQUITY = 23.4393 * RAD
@@ -121,8 +123,18 @@ function rings(segments: number) {
   return mesh
 }
 
-/** `light` is for phones: fewer pixels and rounder numbers, with the thinned data. */
-export function createScene(stage: HTMLElement, frame: HTMLElement, saved: Journey, light: boolean, lost: () => void) {
+/**
+ * `light` is for phones: fewer pixels and rounder numbers, with the thinned data.
+ * `changed` is called when there is something new to draw.
+ */
+export function createScene(
+  stage: HTMLElement,
+  frame: HTMLElement,
+  saved: Journey,
+  light: boolean,
+  changed: () => void,
+  lost: () => void,
+) {
   const renderer = new WebGLRenderer({
     antialias: true,
     alpha: true,
@@ -201,9 +213,37 @@ export function createScene(stage: HTMLElement, frame: HTMLElement, saved: Journ
   }))
   const sun = label('Sun', 'star')
 
+  // The spacecraft, in a scene of their own that is drawn over the first: they are
+  // far larger than life, and would otherwise cut into the planets they pass.
+  const near = new Scene()
+  const nearLight = new DirectionalLight('#fff6e6', 3.2)
+  near.add(nearLight, nearLight.target, new HemisphereLight('#dfe4ff', '#6b6048', 0.9))
+  const models = CRAFT.map(() => {
+    const model = new Group()
+    model.visible = false
+    near.add(model)
+    return model
+  })
+  let loaded = false
+  let gone = false
+  loadModel().then(
+    (model) => {
+      if (gone) return
+      // The body of the spacecraft, not the middle of the dish, is what is on the path.
+      model.position.y = 1.5
+      models[0].add(model)
+      models[1].add(model.clone())
+      loaded = true
+      changed()
+    },
+    // Without the model the dots stay.
+    (error) => console.error(error),
+  )
+
   let width = 1
   let height = 1
   let reach = 1
+  let largest = 1
   function resize() {
     width = stage.clientWidth
     height = stage.clientHeight
@@ -222,11 +262,14 @@ export function createScene(stage: HTMLElement, frame: HTMLElement, saved: Journ
       height,
     )
     reach = height / Math.min(box.width, box.height)
+    largest = Math.min(Math.max(Math.min(box.width, box.height) * 0.3, 80), 200)
   }
   resize()
 
   const v = new Vector3()
   const toView = new Matrix4()
+  const basis = new Matrix4()
+  const NORTH = new Vector3(0, 0, 1)
 
   function draw(u: number): Readout {
     const view = viewAt(shots, u)
@@ -244,6 +287,7 @@ export function createScene(stage: HTMLElement, frame: HTMLElement, saved: Journ
     camera.updateMatrixWorld()
     toView.copy(camera.matrixWorldInverse)
     sunlight.position.set(...place([0, 0, 0])).normalize()
+    nearLight.position.copy(sunlight.position)
 
     /** Where a point is on the stage in pixels, and how many pixels one km is there. */
     const project = (r: Vec) => {
@@ -292,7 +336,12 @@ export function createScene(stage: HTMLElement, frame: HTMLElement, saved: Journ
       if (gap < host.gap) host = { name: w.name, r, gap, radius: w.radius }
     }
 
-    const readings = crafts.map((c) => {
+    // Smaller while the two are close together, so that they can be told apart.
+    const [one, two] = crafts.map((c) => project(stateAt(c.track, t).r))
+    const apart = Math.hypot(one.x - two.x, one.y - two.y)
+    const span = Math.min(Math.max(apart * 0.7, 48), largest)
+
+    const readings = crafts.map((c, i) => {
       const { states } = c.track
       const { r } = stateAt(c.track, t)
       const launched = t >= states[0][0]
@@ -327,24 +376,44 @@ export function createScene(stage: HTMLElement, frame: HTMLElement, saved: Journ
       const p = project(r)
       put(c.label, p.x, p.y, launched && p.shown ? (hidden ? 0.3 : 1) : 0)
 
+      const model = models[i]
+      model.visible = loaded && launched && p.shown && !hidden
+      c.label.classList.toggle('drawn', model.visible)
+      if (model.visible) {
+        model.position.set(...here)
+        model.scale.setScalar(span / (SPAN * p.perKm * scale))
+        // The antenna faces the Sun, which from far out is also toward Earth; the long boom leans north.
+        const dish = new Vector3(...r).negate().normalize()
+        const across = dish.clone().cross(NORTH).normalize()
+        model.quaternion.setFromRotationMatrix(basis.makeBasis(across, dish, across.clone().cross(dish)))
+        c.label.style.setProperty('--beside', `${(span * 0.13 + 8).toFixed(1)}px`)
+      }
+
       if (!launched) return { km: 0, from: '' }
-      return reading(r, host.name === 'earth' ? undefined : host)
+      const passed = flybys.find((f) => f.craft === c.name && f.planet === host.name)
+      return reading(r, t, host.name === 'earth' ? undefined : host, passed)
     })
 
     renderer.render(scene, camera)
+    renderer.autoClear = false
+    renderer.clearDepth()
+    renderer.render(near, camera)
+    renderer.autoClear = true
     return { time: t, near: view.distance < 0.1 * AU, crafts: readings }
   }
 
   function dispose() {
+    gone = true
     renderer.domElement.removeEventListener('webglcontextlost', lost)
-    scene.traverse((o) => {
-      const { geometry, material } = o as Mesh
-      geometry?.dispose()
-      for (const m of material ? [material].flat() : []) {
-        ;(m as MeshBasicMaterial).map?.dispose()
-        m.dispose()
-      }
-    })
+    for (const each of [scene, near])
+      each.traverse((o) => {
+        const { geometry, material } = o as Mesh
+        geometry?.dispose()
+        for (const m of material ? [material].flat() : []) {
+          ;(m as MeshBasicMaterial).map?.dispose()
+          m.dispose()
+        }
+      })
     renderer.dispose()
     renderer.domElement.remove()
     labels.remove()

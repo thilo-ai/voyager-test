@@ -8,8 +8,8 @@ import { runnerImport } from 'vite'
 
 const load = async (name) =>
   (await runnerImport(fileURLToPath(new URL(`../src/${name}.ts`, import.meta.url)))).module
-const { AU, BODIES, FOV, flights, length, minus, plan, stateAt, viewAt } = await load('journey')
-const { flatView } = await load('flat')
+const { AU, BODIES, FOV, flights, length, minus, plan, reading, stateAt, viewAt } = await load('journey')
+const { arrange, flatView } = await load('flat')
 const read = async (name) => JSON.parse(await readFile(new URL(`../src/data/${name}.json`, import.meta.url)))
 const saved = await read('journey')
 const data = flights(saved)
@@ -104,3 +104,47 @@ test('the flat map keeps both spacecraft in the picture at every step', () => {
   const [up, down] = flatView(light, flybys, flybys.length + 2, now).crafts
   assert.ok(up.at[1] < 0 && down.at[1] > 0)
 })
+
+test('at the closest approach the distance shown is the one in the text, and never less', () => {
+  for (const source of [data, light]) {
+    const shots = plan(source, flybys, now)
+    for (const [i, f] of flybys.entries()) {
+      const shown = (t) => {
+        const planet = { name: f.planet, r: stateAt(source.planets[f.planet], t).r }
+        return reading(stateAt(source[f.craft], t).r, t, planet, f).km
+      }
+      // Also some way off the middle of the step, where a phone's address bar can leave a link.
+      for (const u of [1.485, 1.5, 1.515]) {
+        const { t } = viewAt(shots, i + u)
+        assert.equal(t, f.time)
+        assert.equal(shown(t), f.km)
+      }
+      for (let t = f.time - 7200; t < f.time + 7200; t += 47) assert.ok(shown(t) >= f.km)
+      assert.equal(flatView(source, flybys, i + 1, now).readout.crafts[f.craft === 'voyager1' ? 0 : 1].km, f.km)
+    }
+  }
+})
+
+// Width and height of the frame, and the side of the square map in the middle of it.
+for (const [width, height] of [[812, 700], [350, 189], [280, 170], [420, 276]]) {
+  test(`every name on the flat map has its own room at ${width} by ${height}`, () => {
+    const size = Math.min(width, height)
+    const px = ([x, y]) => [(0.5 + x / 200) * size, (0.5 + y / 200) * size]
+    const bounds = [(size - width) / 2, (size - height) / 2, (size + width) / 2, (size + height) / 2]
+    const meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
+    for (let step = 0; step < flybys.length + 3; step++) {
+      const view = flatView(light, flybys, step, now)
+      const dots = [['Sun', view.sun, 5], ...view.planets.map((p) => [p.name, p.at, 3]), ...view.crafts.map((c, i) => [`Voyager ${i + 1}`, c.at, 4])]
+      const spots = dots.map(([name, at, r]) => {
+        const [x, y] = px(at)
+        return { x, y, r, w: name.length * 8.6, h: 22 }
+      })
+      const boxes = arrange(spots, view.crafts.map((c) => c.path.map(px)), bounds).map((p) => p.box)
+      boxes.forEach((a, i) => {
+        assert.ok(a[0] >= bounds[0] && a[1] >= bounds[1] && a[2] <= bounds[2] && a[3] <= bounds[3], `step ${step}: ${dots[i][0]} is cut off`)
+        boxes.slice(i + 1).forEach((b, j) => assert.ok(!meet(a, b), `step ${step}: ${dots[i][0]} over ${dots[i + 1 + j][0]}`))
+        for (const s of spots) assert.ok(!meet(a, [s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r]), `step ${step}: ${dots[i][0]} over a dot`)
+      })
+    }
+  })
+}

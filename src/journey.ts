@@ -136,9 +136,14 @@ export const flights = (data: Journey): Flights => ({
 export const nameOf = (planet: string) => planet[0].toUpperCase() + planet.slice(1)
 export const covers = ({ states }: Track, t: number) => t >= states[0][0] && t <= states[states.length - 1][0]
 
-/** What to say about a spacecraft at `r`: how far from the planet it is passing, or else from the Sun. */
-export function reading(r: Vec, planet?: { name: string; r: Vec }) {
-  const km = planet ? length(minus(r, planet.r)) : Infinity
+/**
+ * What to say about a spacecraft at `r`: how far from the planet it is passing, or else from the Sun.
+ * `closest` is that flyby. Horizons gives it to the minute; between the saved states the path can
+ * come out a kilometre nearer, so it is never said to be closer than that.
+ */
+export function reading(r: Vec, t: number, planet?: { name: string; r: Vec }, closest?: Flyby) {
+  let km = planet ? length(minus(r, planet.r)) : Infinity
+  if (closest) km = Math.abs(t - closest.time) < 60 ? closest.km : Math.max(km, closest.km)
   return planet && km < 2e7 ? { km, from: `${nameOf(planet.name)}’s centre` } : { km: length(r), from: 'the Sun' }
 }
 
@@ -193,6 +198,9 @@ export function plan(data: Flights, flybys: Flyby[], now: number): Shot[] {
     }
     return [
       { ...shot, u: i + 1.35, t: f.time - half },
+      // Time rests at the closest approach, so that a link to the step stops exactly there.
+      { ...shot, u: i + 1.48, t: f.time },
+      { ...shot, u: i + 1.52, t: f.time },
       { ...shot, u: i + 1.65, t: f.time + half },
     ]
   })
@@ -231,7 +239,7 @@ export function plan(data: Flights, flybys: Flyby[], now: number): Shot[] {
   ]
   passes.forEach((pass, i) => {
     shots.push(...pass)
-    if (i + 1 < passes.length) shots.push(cruise(i + 2, (flybys[i].time + flybys[i + 1].time) / 2, i + 1, pass[1].az))
+    if (i + 1 < passes.length) shots.push(cruise(i + 2, (flybys[i].time + flybys[i + 1].time) / 2, i + 1, pass[0].az))
   })
   const last = flybys.length + 1
   shots.push(

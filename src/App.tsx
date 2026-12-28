@@ -78,6 +78,7 @@ export function App() {
           <h1>Where the Voyagers are right now</h1>
           <p className="go">
             <a href="#journey">See how they got there</a>
+            <a href="/spacecraft/">Look at the spacecraft up close</a>
           </p>
           {clock !== now && (
             <p className="notice">
@@ -186,7 +187,7 @@ export function App() {
         </table>
       </section>
 
-      <section className="cover">
+      <section className="cover" id="record">
         <img src={cover} width="1200" height="1200" alt="The gold cover of the Voyager record, engraved with diagrams" />
         <div>
           {crossing && (
@@ -207,6 +208,9 @@ export function App() {
             They write numbers in binary: an upright stroke is one, a dash is zero. The marks under the distances at the
             top of this page are the same numbers in the same script.
           </p>
+          <p>
+            <a href="/spacecraft/">See where it sits on the spacecraft</a>
+          </p>
         </div>
       </section>
 
@@ -221,9 +225,15 @@ export function App() {
         <p>The map folds both flights onto one side of the Sun. Distances from the Sun and heights are to scale.</p>
         <p>
           In the journey, paths, planet sizes and distances are to scale, and dots mark what would be too small to see.
+          The spacecraft are drawn enormously larger than they are, with their antennas toward the Sun, which from far
+          out is also toward Earth.
           The planets’ colours are simplified. Around each flyby the path is measured from the planet itself.
         </p>
-        <p>Record cover photo: NASA/JPL. The flyby photos are credited beside each one. This site is not affiliated with NASA.</p>
+        <p>
+          Record cover photo: NASA/JPL. The flyby photos are credited beside each one. 3D model of the spacecraft:{' '}
+          <a href="https://science.nasa.gov/3d-resources/voyager-probe-b/">Voyager Probe (B)</a>, NASA/Michael D.
+          Carbajal. This site is not affiliated with NASA.
+        </p>
       </footer>
     </main>
   )
